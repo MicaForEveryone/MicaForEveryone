@@ -1,6 +1,7 @@
 ﻿using MicaForEveryone.App.Services;
 using MicaForEveryone.CoreUI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Composition;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Settings;
 using Microsoft.Windows.AppLifecycle;
@@ -23,6 +24,8 @@ class Program
 
         XamlOptionalChanges.EnableChange(XamlChangeId.DefaultStyleOptimizations);
         XamlOptionalChanges.EnableChange(XamlChangeId.OptimizeApplyStyles);
+        XamlOptionalChanges.EnableChange(XamlChangeId.DeferContextFlyoutInit);
+        XamlOptionalChanges.EnableChange(XamlChangeId.IconNoGridOptimization);
 
         Microsoft.UI.Xaml.Application.Start((p) =>
         {

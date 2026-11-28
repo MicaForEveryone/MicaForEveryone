@@ -1,27 +1,32 @@
-﻿using MicaForEveryone.App.Views;
+﻿using MicaForEveryone.App.Helpers;
+using MicaForEveryone.App.Views;
 using Microsoft.UI;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Hosting;
-using System.Runtime.InteropServices;
-using System;
-using Windows.Foundation;
-using TerraFX.Interop.Windows;
-using static TerraFX.Interop.Windows.Windows;
-using WinRT.Interop;
-using WinRT;
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Content;
 using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using System;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.Marshalling;
+using TerraFX.Interop.Windows;
+using Windows.Foundation;
+using WinRT;
+using WinRT.Interop;
+using static TerraFX.Interop.Windows.Windows;
 
 namespace MicaForEveryone.App.Services;
 
-public sealed unsafe class MainAppService
+public sealed unsafe partial class MainAppService
 {
     XamlIsland? _source;
     HWND _mainWnd;
     SettingsWindow? _window;
     private uint _taskbarCreatedMessage;
     private NOTIFYICONDATAW* _notifyIconData;
+
+    IExperimentalAPIInvoker? invoker;
+
+    bool acceleratedSuccessful = false;
 
     public void Initialize()
     {
@@ -64,6 +69,8 @@ public sealed unsafe class MainAppService
         {
             _taskbarCreatedMessage = RegisterWindowMessageW(lpWindowMessage);
         }
+
+        Test();
     }
 
     public void ActivateSettings()
@@ -76,15 +83,21 @@ public sealed unsafe class MainAppService
     }
 
     [DynamicWindowsRuntimeCast(typeof(Window))]
-    private void _window_Closed(object sender, Microsoft.UI.Xaml.WindowEventArgs args)
+    private void _window_Closed(object sender, WindowEventArgs args)
     {
-        ((Microsoft.UI.Xaml.Window)sender).Closed -= _window_Closed;
+        ((Window)sender).Closed -= _window_Closed;
         _window = null;
     }
 
     public void Shutdown()
     {
         _window?.Close();
+
+        if (invoker is not null)
+        {
+            invoker.Invoke("UnregisterAcceleratedTileLaunch", null);
+        }
+
         DestroyWindow(_mainWnd);
     }
 
@@ -203,6 +216,15 @@ public sealed unsafe class MainAppService
                     break;
                 }
 
+            case WM.WM_APP + 2:
+                {
+                    var pointer = GetWindowLongPtrW(hWnd, GWL.GWL_USERDATA);
+                    var gc = GCHandle.FromIntPtr(pointer);
+                    var appService = (MainAppService)(gc.Target!);
+                    appService.ActivateSettings();
+                    break;
+                }
+
             default:
                 {
                     var pointer = GetWindowLongPtrW(hWnd, GWL.GWL_USERDATA);
@@ -224,4 +246,60 @@ public sealed unsafe class MainAppService
         }
         return DefWindowProcW(hWnd, Msg, wParam, lParam);
     }
+
+    private void Test()
+    {
+        const string feature = "com.microsoft.windows.acceleratedlaunch.1";
+        var a = Windows.ApplicationModel.LimitedAccessFeatures.TryUnlockFeature(
+            feature,
+            FeatureTokenGenerator.GenerateTokenFromFeatureId(feature),
+            FeatureTokenGenerator.GenerateAttestation(feature));
+
+        void* invokerPtr;
+        Marshal.ThrowExceptionForHR(CoCreateInstance(
+            IExperimentalAPIInvoker.CLSID,
+            null,
+            (uint)CLSCTX.CLSCTX_INPROC_SERVER,
+            IExperimentalAPIInvoker.IID,
+            &invokerPtr));
+        invoker = ComInterfaceMarshaller<IExperimentalAPIInvoker>.ConvertToManaged(invokerPtr)!;
+        Marshal.Release((nint)invokerPtr);
+
+        bool test = invoker.IsSupported("RegisterAcceleratedTileLaunch");
+
+        using ComPtr<INamedPropertyStore> args = default;
+
+        Marshal.ThrowExceptionForHR(PSCreateMemoryPropertyStore(__uuidof<INamedPropertyStore>(), (void**)args.GetAddressOf()));
+
+        fixed (char* twName = "targetWindow")
+        fixed (char* midName = "messageId")
+        {
+            PROPVARIANT targetWindowParam;
+            Marshal.ThrowExceptionForHR(InitPropVariantFromInt64(_mainWnd, &targetWindowParam));
+            Marshal.ThrowExceptionForHR(args.Get()->SetNamedValue(twName, &targetWindowParam));
+
+            PROPVARIANT messageIdParam;
+            Marshal.ThrowExceptionForHR(InitPropVariantFromUInt32(WM.WM_APP + 2, &messageIdParam));
+            Marshal.ThrowExceptionForHR(args.Get()->SetNamedValue(midName, &messageIdParam));
+
+            acceleratedSuccessful = invoker.Invoke("RegisterAcceleratedTileLaunch", args.Get());
+        }
+    }
+}
+
+[Guid("6fb3e48c-ba77-4f80-b9c9-77635a08a7f8")]
+[GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+partial interface IExperimentalAPIInvoker
+{
+    [GuidRVAGen.Guid("81AF2611-E262-4090-A15B-C08895B1A0F0")]
+    public static unsafe partial Guid* CLSID { get; }
+
+    [GuidRVAGen.Guid("6fb3e48c-ba77-4f80-b9c9-77635a08a7f8")]
+    public static unsafe partial Guid* IID { get; }
+
+    [return: MarshalAs(UnmanagedType.Bool)]
+    bool IsSupported(string methodName);
+
+    [return: MarshalAs(UnmanagedType.Bool)]
+    unsafe bool Invoke(string methodName, INamedPropertyStore* args);
 }
