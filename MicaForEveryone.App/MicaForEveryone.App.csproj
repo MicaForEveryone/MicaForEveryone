@@ -75,13 +75,13 @@
         <PackageReference Include="Dongle.GuidRVAGen" Version="1.0.5" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
         <PackageReference Include="Dongle.TrustedSigning" Version="1.0.62">
-          <PrivateAssets>all</PrivateAssets>
-          <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
         <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.3.1" />
         <PackageReference Include="Microsoft.Windows.SDK.BuildTools.MSIX" Version="1.7.261119100">
-          <PrivateAssets>all</PrivateAssets>
-          <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
         <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.0" />
         <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
