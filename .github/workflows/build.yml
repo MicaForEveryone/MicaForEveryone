@@ -167,8 +167,6 @@ jobs:
           }
 
           $appInstallerXml.Save($appInstallerPath.FullName)
-
-          Copy-Item -LiteralPath $appInstallerPath.FullName -Destination $outputDir -Force
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
