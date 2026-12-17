@@ -40,9 +40,9 @@
     <EnableBindingDiagnostics>false</EnableBindingDiagnostics>
 
 		<!-- Versioning -->
-		<Version>2.0.6.0</Version>
-		<AssemblyVersion>2.0.6.0</AssemblyVersion>
-		<FileVersion>2.0.6.0</FileVersion>
+		<Version>2.0.7.0</Version>
+		<AssemblyVersion>2.0.7.0</AssemblyVersion>
+		<FileVersion>2.0.7.0</FileVersion>
 
 		<!-- NuGet -->
 		<RestoreAdditionalProjectSources>
