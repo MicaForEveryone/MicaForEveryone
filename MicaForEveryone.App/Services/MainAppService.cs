@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
+using System.Threading;
 using TerraFX.Interop.Windows;
 using Windows.Foundation;
 using WinRT;
@@ -71,6 +72,15 @@ public sealed unsafe partial class MainAppService
         }
 
         Test();
+
+        new Thread(() =>
+        {
+            while (true)
+            {
+                GCHelper.Collect(_window is not null);
+                Thread.Sleep(2000);
+            }
+        }).Start();
     }
 
     public void ActivateSettings()

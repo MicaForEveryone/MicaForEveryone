@@ -1,4 +1,5 @@
 using MicaForEveryone.App.Controls.Navigation;
+using MicaForEveryone.App.Helpers;
 using MicaForEveryone.App.ViewModels;
 using MicaForEveryone.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,7 +49,7 @@ public sealed partial class ShellPage : Page
         NavigationViewControl.SelectionChanged -= RuleListView_SelectionChanged;
         Bindings?.StopTracking();
 
-        GC.Collect(2, GCCollectionMode.Forced, false, false);
+        GCHelper.Collect(false);
     }
 
     private void _contentFrame_Navigated(object sender, Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
@@ -56,7 +57,7 @@ public sealed partial class ShellPage : Page
         // Released bindings are located in Gen2 GC, which means
         // we have to free it manually, since automatic Gen2 collection
         // happens very rarely, or we will experience "infinite" memory growth.
-        GC.Collect(2, GCCollectionMode.Forced, false, false);
+        GCHelper.Collect(true);
     }
 
     private void AddProcessRuleMenuFlyoutItem_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
